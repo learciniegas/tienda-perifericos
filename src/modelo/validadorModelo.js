@@ -431,8 +431,8 @@ export function validarDireccionEnvio(direccion = {}) {
   }
 
   const referencia = String(direccion.referencia || '').trim()
-  if (referencia && (referencia.length < 5 || referencia.length > 200)) {
-    errores.referencia = 'La referencia debe tener entre 5 y 200 caracteres (o déjala vacía).'
+  if (!referencia || referencia.length < 5 || referencia.length > 200) {
+    errores.referencia = 'La referencia de ubicación es obligatoria y debe tener entre 5 y 200 caracteres.'
   }
 
   return {
@@ -467,8 +467,8 @@ export function validarDatosFiscales(fiscal = {}) {
   }
 
   const direccionFiscal = String(fiscal.direccion_fiscal || '').trim()
-  if (direccionFiscal && (direccionFiscal.length < 5 || direccionFiscal.length > 200)) {
-    errores.direccion_fiscal = 'La dirección fiscal debe tener entre 5 y 200 caracteres.'
+  if (!direccionFiscal || direccionFiscal.length < 5 || direccionFiscal.length > 200) {
+    errores.direccion_fiscal = 'La dirección fiscal es obligatoria y debe tener entre 5 y 200 caracteres.'
   }
 
   return {

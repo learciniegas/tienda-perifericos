@@ -10,7 +10,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { CheckoutModelo, SECTORES_QUITO } from '../modelo/checkoutModelo'
 import {
-  validarIdentificacion,
+  validarDireccionEnvio,
+  validarDatosFiscales,
   validarAlgoritmoLuhn,
   detectarFranquiciaTarjeta,
   formatearNumeroTarjeta,
@@ -29,6 +30,7 @@ export function useCheckout() {
   const [direcciones, setDirecciones] = useState([])
   const [direccionSeleccionadaId, setDireccionSeleccionadaId] = useState('')
   const [modoNuevaDireccion, setModoNuevaDireccion] = useState(false)
+  const [guardandoDireccion, setGuardandoDireccion] = useState(false)
   const [formNuevaDireccion, setFormNuevaDireccion] = useState({
     alias: '',
     sector: SECTORES_QUITO[0],
@@ -43,6 +45,7 @@ export function useCheckout() {
   const [datosFiscales, setDatosFiscales] = useState([])
   const [fiscalSeleccionadoId, setFiscalSeleccionadoId] = useState('')
   const [modoNuevoFiscal, setModoNuevoFiscal] = useState(false)
+  const [guardandoFiscal, setGuardandoFiscal] = useState(false)
   const [formNuevoFiscal, setFormNuevoFiscal] = useState({
     tipo: 'cedula',
     identificacion_fiscal: '',
@@ -124,29 +127,24 @@ export function useCheckout() {
 
   const guardarNuevaDireccion = useCallback(async (e) => {
     if (e) e.preventDefault()
-    const errores = {}
+    setErroresDireccion({})
 
-    if (!formNuevaDireccion.calle_principal.trim()) {
-      errores.calle_principal = 'La calle principal es obligatoria.'
-    }
-    if (!formNuevaDireccion.numeracion.trim()) {
-      errores.numeracion = 'La numeración o intersección es requerida.'
-    }
-    if (!formNuevaDireccion.sector) {
-      errores.sector = 'Selecciona un sector de Quito.'
-    }
-
-    if (Object.keys(errores).length > 0) {
-      setErroresDireccion(errores)
+    const validacion = validarDireccionEnvio(formNuevaDireccion)
+    if (!validacion.esValida) {
+      setErroresDireccion(validacion.errores)
       return false
     }
 
+    setGuardandoDireccion(true)
     try {
       const actualizadas = await CheckoutModelo.guardarDireccion(formNuevaDireccion, usuario)
       setDirecciones(actualizadas)
-      const guardada = actualizadas[0]
-      if (guardada) {
-        setDireccionSeleccionadaId(guardada.id)
+      const seleccionada = formNuevaDireccion.es_predeterminada
+        ? (actualizadas.find(d => d.es_predeterminada) || actualizadas[0])
+        : (actualizadas[0] || null)
+
+      if (seleccionada) {
+        setDireccionSeleccionadaId(seleccionada.id)
       }
       setModoNuevaDireccion(false)
       setFormNuevaDireccion({
@@ -159,8 +157,10 @@ export function useCheckout() {
       })
       return true
     } catch (err) {
-      setErroresDireccion({ general: 'No se pudo guardar la dirección: ' + err.message })
+      setErroresDireccion({ general: err.message || 'No se pudo guardar la dirección.' })
       return false
+    } finally {
+      setGuardandoDireccion(false)
     }
   }, [formNuevaDireccion, usuario])
 
@@ -172,32 +172,24 @@ export function useCheckout() {
 
   const guardarNuevoDatoFiscal = useCallback(async (e) => {
     if (e) e.preventDefault()
-    const errores = {}
+    setErroresFiscal({})
 
-    if (!formNuevoFiscal.identificacion_fiscal.trim()) {
-      errores.identificacion_fiscal = 'El número de identificación es requerido.'
-    } else {
-      const validacion = validarIdentificacion(formNuevoFiscal.identificacion_fiscal, formNuevoFiscal.tipo)
-      if (!validacion.esValida) {
-        errores.identificacion_fiscal = validacion.mensaje
-      }
-    }
-
-    if (!formNuevoFiscal.razon_social.trim()) {
-      errores.razon_social = 'La razón social o nombre completo es obligatorio.'
-    }
-
-    if (Object.keys(errores).length > 0) {
-      setErroresFiscal(errores)
+    const validacion = validarDatosFiscales(formNuevoFiscal)
+    if (!validacion.esValida) {
+      setErroresFiscal(validacion.errores)
       return false
     }
 
+    setGuardandoFiscal(true)
     try {
       const actualizados = await CheckoutModelo.guardarDatoFiscal(formNuevoFiscal, usuario)
       setDatosFiscales(actualizados)
-      const guardado = actualizados[0]
-      if (guardado) {
-        setFiscalSeleccionadoId(guardado.id)
+      const seleccionado = formNuevoFiscal.es_predeterminado
+        ? (actualizados.find(f => f.es_predeterminado) || actualizados[0])
+        : (actualizados[0] || null)
+
+      if (seleccionado) {
+        setFiscalSeleccionadoId(seleccionado.id)
       }
       setModoNuevoFiscal(false)
       setFormNuevoFiscal({
@@ -209,8 +201,10 @@ export function useCheckout() {
       })
       return true
     } catch (err) {
-      setErroresFiscal({ general: 'No se pudieron guardar los datos fiscales: ' + err.message })
+      setErroresFiscal({ general: err.message || 'No se pudieron guardar los datos fiscales.' })
       return false
+    } finally {
+      setGuardandoFiscal(false)
     }
   }, [formNuevoFiscal, usuario])
 
@@ -345,6 +339,7 @@ export function useCheckout() {
     direccionSeleccionada: direcciones.find(d => d.id === direccionSeleccionadaId),
     modoNuevaDireccion,
     setModoNuevaDireccion,
+    guardandoDireccion,
     formNuevaDireccion,
     actualizarCampoNuevaDireccion,
     guardarNuevaDireccion,
@@ -358,6 +353,7 @@ export function useCheckout() {
     fiscalSeleccionado: datosFiscales.find(f => f.id === fiscalSeleccionadoId),
     modoNuevoFiscal,
     setModoNuevoFiscal,
+    guardandoFiscal,
     formNuevoFiscal,
     actualizarCampoNuevoFiscal,
     guardarNuevoDatoFiscal,

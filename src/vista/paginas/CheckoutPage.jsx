@@ -295,6 +295,7 @@ export function PaginaCheckout() {
     direccionSeleccionada,
     modoNuevaDireccion,
     setModoNuevaDireccion,
+    guardandoDireccion,
     formNuevaDireccion,
     actualizarCampoNuevaDireccion,
     guardarNuevaDireccion,
@@ -308,6 +309,7 @@ export function PaginaCheckout() {
     fiscalSeleccionado,
     modoNuevoFiscal,
     setModoNuevoFiscal,
+    guardandoFiscal,
     formNuevoFiscal,
     actualizarCampoNuevoFiscal,
     guardarNuevoDatoFiscal,
@@ -700,15 +702,21 @@ export function PaginaCheckout() {
 
                 <div className="form-grid-2">
                   <div className="form-field">
-                    <label htmlFor="dir-referencia">Referencia de ubicación</label>
+                    <label htmlFor="dir-referencia">
+                      Referencia de ubicación <span className="required-star">*</span>
+                    </label>
                     <input
                       type="text"
                       id="dir-referencia"
                       placeholder="Ej: Edificio blanco frente al parque"
                       value={formNuevaDireccion.referencia}
                       onChange={(e) => actualizarCampoNuevaDireccion('referencia', e.target.value)}
-                      className="form-input"
+                      className={`form-input ${erroresDireccion.referencia ? 'input-error' : ''}`}
+                      required
                     />
+                    {erroresDireccion.referencia && (
+                      <span className="field-error-text" role="alert">{erroresDireccion.referencia}</span>
+                    )}
                   </div>
 
                   <div className="form-field">
@@ -737,13 +745,14 @@ export function PaginaCheckout() {
                 </div>
 
                 <div className="form-buttons-row">
-                  <button type="submit" className="btn-primary">
-                    Guardar dirección
+                  <button type="submit" className="btn-primary" disabled={guardandoDireccion}>
+                    {guardandoDireccion ? 'Guardando dirección...' : 'Guardar dirección'}
                   </button>
                   <button
                     type="button"
                     className="btn-secondary"
                     onClick={() => setModoNuevaDireccion(false)}
+                    disabled={guardandoDireccion}
                   >
                     Cancelar
                   </button>
@@ -881,15 +890,21 @@ export function PaginaCheckout() {
                 </div>
 
                 <div className="form-field">
-                  <label htmlFor="fisc-direccion">Dirección fiscal</label>
+                  <label htmlFor="fisc-direccion">
+                    Dirección fiscal <span className="required-star">*</span>
+                  </label>
                   <input
                     type="text"
                     id="fisc-direccion"
                     placeholder="Ej: Av. República del Salvador N36-84, Quito"
                     value={formNuevoFiscal.direccion_fiscal}
                     onChange={(e) => actualizarCampoNuevoFiscal('direccion_fiscal', e.target.value)}
-                    className="form-input"
+                    className={`form-input ${erroresFiscal.direccion_fiscal ? 'input-error' : ''}`}
+                    required
                   />
+                  {erroresFiscal.direccion_fiscal && (
+                    <span className="field-error-text" role="alert">{erroresFiscal.direccion_fiscal}</span>
+                  )}
                 </div>
 
                 <div className="form-checkbox-row">
@@ -905,13 +920,14 @@ export function PaginaCheckout() {
                 </div>
 
                 <div className="form-buttons-row">
-                  <button type="submit" className="btn-primary">
-                    Guardar datos fiscales
+                  <button type="submit" className="btn-primary" disabled={guardandoFiscal}>
+                    {guardandoFiscal ? 'Guardando perfil...' : 'Guardar datos fiscales'}
                   </button>
                   <button
                     type="button"
                     className="btn-secondary"
                     onClick={() => setModoNuevoFiscal(false)}
+                    disabled={guardandoFiscal}
                   >
                     Cancelar
                   </button>

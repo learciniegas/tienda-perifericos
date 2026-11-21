@@ -11,7 +11,12 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAutenticacion } from '../../controlador/useAuth'
 import { CheckoutModelo, SECTORES_QUITO } from '../../modelo/checkoutModelo'
-import { validarIdentificacion, validarNombrePersona, validarCorreoElectronico } from '../../modelo/validadorModelo'
+import {
+  validarDireccionEnvio,
+  validarDatosFiscales,
+  validarNombrePersona,
+  validarCorreoElectronico
+} from '../../modelo/validadorModelo'
 import { guardarResenaProducto } from '../../modelo/catalogoModelo'
 import { IconoPeriferico } from '../componentes/PeripheralIcon'
 
@@ -34,6 +39,7 @@ export function PaginaCuenta() {
   // 1. Estado de Direcciones
   const [direcciones, setDirecciones] = useState([])
   const [modoNuevaDireccion, setModoNuevaDireccion] = useState(false)
+  const [guardandoDir, setGuardandoDir] = useState(false)
   const [formDireccion, setFormDireccion] = useState({
     alias: '',
     sector: SECTORES_QUITO[0],
@@ -47,6 +53,7 @@ export function PaginaCuenta() {
   // 2. Estado de Fiscales
   const [datosFiscales, setDatosFiscales] = useState([])
   const [modoNuevoFiscal, setModoNuevoFiscal] = useState(false)
+  const [guardandoFisc, setGuardandoFisc] = useState(false)
   const [formFiscal, setFormFiscal] = useState({
     tipo: 'cedula',
     identificacion_fiscal: '',
@@ -134,18 +141,15 @@ export function PaginaCuenta() {
   // --- Manejadores de Direcciones ---
   const guardarDireccion = async (e) => {
     e.preventDefault()
-    const errores = {}
-    if (!formDireccion.calle_principal.trim()) {
-      errores.calle_principal = 'La calle principal es obligatoria.'
-    }
-    if (!formDireccion.numeracion.trim()) {
-      errores.numeracion = 'La numeración o intersección es obligatoria.'
-    }
-    if (Object.keys(errores).length > 0) {
-      setErroresDir(errores)
+    setErroresDir({})
+
+    const validacion = validarDireccionEnvio(formDireccion)
+    if (!validacion.esValida) {
+      setErroresDir(validacion.errores)
       return
     }
 
+    setGuardandoDir(true)
     try {
       const actualizadas = await CheckoutModelo.guardarDireccion(formDireccion, usuario)
       setDirecciones(actualizadas)
@@ -161,6 +165,8 @@ export function PaginaCuenta() {
       setErroresDir({})
     } catch (err) {
       setErroresDir({ general: err.message || 'No fue posible guardar la dirección.' })
+    } finally {
+      setGuardandoDir(false)
     }
   }
 
@@ -177,23 +183,15 @@ export function PaginaCuenta() {
   // --- Manejadores de Fiscales ---
   const guardarFiscal = async (e) => {
     e.preventDefault()
-    const errores = {}
-    if (!formFiscal.identificacion_fiscal.trim()) {
-      errores.identificacion_fiscal = 'El número de identificación es obligatorio.'
-    } else {
-      const validacion = validarIdentificacion(formFiscal.identificacion_fiscal, formFiscal.tipo)
-      if (!validacion.esValida) {
-        errores.identificacion_fiscal = validacion.mensaje
-      }
-    }
-    if (!formFiscal.razon_social.trim()) {
-      errores.razon_social = 'La razón social o nombre es obligatorio.'
-    }
-    if (Object.keys(errores).length > 0) {
-      setErroresFisc(errores)
+    setErroresFisc({})
+
+    const validacion = validarDatosFiscales(formFiscal)
+    if (!validacion.esValida) {
+      setErroresFisc(validacion.errores)
       return
     }
 
+    setGuardandoFisc(true)
     try {
       const actualizados = await CheckoutModelo.guardarDatoFiscal(formFiscal, usuario)
       setDatosFiscales(actualizados)
@@ -208,6 +206,8 @@ export function PaginaCuenta() {
       setErroresFisc({})
     } catch (err) {
       setErroresFisc({ general: err.message || 'No fue posible guardar los datos fiscales.' })
+    } finally {
+      setGuardandoFisc(false)
     }
   }
 
@@ -603,15 +603,17 @@ export function PaginaCuenta() {
                   />
                 </div>
                 <div className="form-field">
-                  <label htmlFor="cta-dir-ref">Referencia de entrega</label>
+                  <label htmlFor="cta-dir-ref">Referencia de entrega *</label>
                   <input
                     type="text"
                     id="cta-dir-ref"
                     placeholder="Ej: Portón negro frente a la farmacia"
                     value={formDireccion.referencia}
                     onChange={(e) => setFormDireccion({ ...formDireccion, referencia: e.target.value })}
-                    className="form-input"
+                    className={`form-input ${erroresDir.referencia ? 'input-error' : ''}`}
+                    required
                   />
+                  {erroresDir.referencia && <span className="field-error-text" role="alert">{erroresDir.referencia}</span>}
                 </div>
               </div>
 
@@ -628,8 +630,10 @@ export function PaginaCuenta() {
               </div>
 
               <div className="form-buttons-row">
-                <button type="submit" className="btn-primary">Guardar dirección</button>
-                <button type="button" className="btn-secondary" onClick={() => setModoNuevaDireccion(false)}>Cancelar</button>
+                <button type="submit" className="btn-primary" disabled={guardandoDir}>
+                  {guardandoDir ? 'Guardando dirección...' : 'Guardar dirección'}
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => setModoNuevaDireccion(false)} disabled={guardandoDir}>Cancelar</button>
               </div>
             </form>
           )}
@@ -769,15 +773,17 @@ export function PaginaCuenta() {
               </div>
 
               <div className="form-field">
-                <label htmlFor="cta-fisc-dir">Dirección fiscal en Pichincha</label>
+                <label htmlFor="cta-fisc-dir">Dirección fiscal en Pichincha *</label>
                 <input
                   type="text"
                   id="cta-fisc-dir"
                   placeholder="Ej: Av. República del Salvador N36-84, Quito"
                   value={formFiscal.direccion_fiscal}
                   onChange={(e) => setFormFiscal({ ...formFiscal, direccion_fiscal: e.target.value })}
-                  className="form-input"
+                  className={`form-input ${erroresFisc.direccion_fiscal ? 'input-error' : ''}`}
+                  required
                 />
+                {erroresFisc.direccion_fiscal && <span className="field-error-text" role="alert">{erroresFisc.direccion_fiscal}</span>}
               </div>
 
               <div className="form-checkbox-row">
@@ -793,8 +799,10 @@ export function PaginaCuenta() {
               </div>
 
               <div className="form-buttons-row">
-                <button type="submit" className="btn-primary">Guardar perfil fiscal</button>
-                <button type="button" className="btn-secondary" onClick={() => setModoNuevoFiscal(false)}>Cancelar</button>
+                <button type="submit" className="btn-primary" disabled={guardandoFisc}>
+                  {guardandoFisc ? 'Guardando perfil...' : 'Guardar perfil fiscal'}
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => setModoNuevoFiscal(false)} disabled={guardandoFisc}>Cancelar</button>
               </div>
             </form>
           )}

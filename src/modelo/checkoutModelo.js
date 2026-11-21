@@ -138,7 +138,7 @@ export const CheckoutModelo = {
     const sectorNormalizado = nuevaDireccion.sector || SECTORES_QUITO[0]
     const calleNormalizada = nuevaDireccion.calle_principal?.trim()
     const numeracionNormalizada = nuevaDireccion.numeracion?.trim()
-    const referenciaNormalizada = nuevaDireccion.referencia?.trim() || 'Frente a vía principal'
+    const referenciaNormalizada = nuevaDireccion.referencia?.trim()
 
     if (!usuario?.autenticado || !usuario?.id) {
       return [{
@@ -154,29 +154,22 @@ export const CheckoutModelo = {
     }
 
     const esPredeterminada = Boolean(nuevaDireccion.es_predeterminada)
-    if (esPredeterminada) {
-      await supabaseCore
-        .from('direcciones_guardadas')
-        .update({ es_predeterminada: false })
-        .eq('usuario_id', usuario.id)
-        .catch(() => {})
-    }
 
-    const { error } = await supabaseCore
-      .from('direcciones_guardadas')
-      .insert({
-        usuario_id: usuario.id,
-        alias: aliasNormalizado,
-        calle_principal: calleNormalizada,
-        numeracion: numeracionNormalizada,
-        sector: sectorNormalizado,
-        ciudad: 'Quito',
-        referencia: referenciaNormalizada,
-        es_predeterminada: esPredeterminada
-      })
+    const { error } = await supabaseCore.rpc('guardar_direccion', {
+      p_alias: aliasNormalizado,
+      p_calle_principal: calleNormalizada,
+      p_numeracion: numeracionNormalizada,
+      p_referencia: referenciaNormalizada,
+      p_sector: sectorNormalizado,
+      p_ciudad: 'Quito',
+      p_es_predeterminada: esPredeterminada
+    })
 
     if (error) {
-      console.error('Error insertando en direcciones_guardadas:', error)
+      console.error('Error en RPC guardar_direccion:', error)
+      if (error.code === '23514') {
+        throw new Error('Los datos de la dirección no cumplen las reglas de validación en la base de datos.')
+      }
       throw new Error(error.message || 'No fue posible guardar la dirección en la base de datos.')
     }
 
@@ -219,15 +212,8 @@ export const CheckoutModelo = {
     })
 
     if (error) {
-      console.warn('Fallo RPC establecer_direccion_predeterminada, ejecutando alternativa:', error)
-      await supabaseCore
-        .from('direcciones_guardadas')
-        .update({ es_predeterminada: false })
-        .eq('usuario_id', usuario.id)
-      await supabaseCore
-        .from('direcciones_guardadas')
-        .update({ es_predeterminada: true })
-        .match({ id: idDireccion, usuario_id: usuario.id })
+      console.error('Error en RPC establecer_direccion_predeterminada:', error)
+      throw new Error(error.message || 'No se pudo establecer la dirección como predeterminada.')
     }
 
     return this.obtenerDirecciones(usuario)
@@ -276,7 +262,7 @@ export const CheckoutModelo = {
     const tipoNormalizado = nuevoFiscal.tipo === 'ruc' ? 'ruc' : 'cedula'
     const idFiscalNormalizada = nuevoFiscal.identificacion_fiscal?.trim()
     const razonSocialNormalizada = nuevoFiscal.razon_social?.trim()
-    const dirFiscalNormalizada = nuevoFiscal.direccion_fiscal?.trim() || 'Quito, Pichincha'
+    const dirFiscalNormalizada = nuevoFiscal.direccion_fiscal?.trim()
 
     if (!usuario?.autenticado || !usuario?.id) {
       return [{
@@ -290,28 +276,21 @@ export const CheckoutModelo = {
     }
 
     const esPredeterminado = Boolean(nuevoFiscal.es_predeterminado)
-    if (esPredeterminado) {
-      await supabaseCore
-        .from('datos_fiscales_guardados')
-        .update({ es_predeterminado: false })
-        .eq('usuario_id', usuario.id)
-        .catch(() => {})
-    }
 
-    const { error } = await supabaseCore
-      .from('datos_fiscales_guardados')
-      .insert({
-        usuario_id: usuario.id,
-        identificacion_fiscal: idFiscalNormalizada,
-        razon_social: razonSocialNormalizada,
-        direccion_fiscal: dirFiscalNormalizada,
-        es_predeterminado: esPredeterminado
-      })
+    const { error } = await supabaseCore.rpc('guardar_dato_fiscal', {
+      p_identificacion_fiscal: idFiscalNormalizada,
+      p_razon_social: razonSocialNormalizada,
+      p_direccion_fiscal: dirFiscalNormalizada,
+      p_es_predeterminado: esPredeterminado
+    })
 
     if (error) {
-      console.error('Error insertando en datos_fiscales_guardados:', error)
+      console.error('Error en RPC guardar_dato_fiscal:', error)
       if (error.code === '23505') {
         throw new Error('Esta identificación fiscal ya está guardada en tu cuenta.')
+      }
+      if (error.code === '23514') {
+        throw new Error('Los datos fiscales no cumplen las reglas de validación en la base de datos.')
       }
       throw new Error(error.message || 'No se pudieron guardar los datos fiscales.')
     }
@@ -355,15 +334,8 @@ export const CheckoutModelo = {
     })
 
     if (error) {
-      console.warn('Fallo RPC establecer_dato_fiscal_predeterminado, ejecutando alternativa:', error)
-      await supabaseCore
-        .from('datos_fiscales_guardados')
-        .update({ es_predeterminado: false })
-        .eq('usuario_id', usuario.id)
-      await supabaseCore
-        .from('datos_fiscales_guardados')
-        .update({ es_predeterminado: true })
-        .match({ id: idFiscal, usuario_id: usuario.id })
+      console.error('Error en RPC establecer_dato_fiscal_predeterminado:', error)
+      throw new Error(error.message || 'No se pudo establecer el perfil fiscal como predeterminado.')
     }
 
     return this.obtenerDatosFiscales(usuario)
