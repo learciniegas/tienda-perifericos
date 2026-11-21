@@ -236,16 +236,10 @@ export function ProveedorAutenticacion({ children }) {
     }
 
     if (data?.session && data?.user) {
-      // Sincronizar perfiles
-      await supabaseCore
-        .from('perfiles')
-        .upsert({ id: data.user.id, nombre_completo: nombreLimpio })
-        .catch(() => {})
-
       const usuarioActivo = {
         id: data.user.id,
         email: data.user.email,
-        nombre: nombreLimpio,
+        nombre: nombreLimpio || data.user.user_metadata?.nombre_completo || 'Usuario',
         autenticado: true
       }
       setUsuario(usuarioActivo)

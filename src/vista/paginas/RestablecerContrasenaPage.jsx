@@ -51,18 +51,23 @@ export function PaginaRestablecerContrasena() {
     })
 
     // 2. Comprobar si ya existe una sesión activa derivada del enlace de correo
-    supabaseCore.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        setSesionRecuperacionValida(true)
-        setVerificandoEnlace(false)
-      } else if (!tieneTokenEnHash) {
-        setVerificandoEnlace(false)
+    async function verificarSesionInicial() {
+      try {
+        const { data, error } = await supabaseCore.auth.getSession()
+        if (!error && data?.session) {
+          setSesionRecuperacionValida(true)
+          setVerificandoEnlace(false)
+        } else if (!tieneTokenEnHash) {
+          setVerificandoEnlace(false)
+        }
+      } catch {
+        if (!tieneTokenEnHash) {
+          setVerificandoEnlace(false)
+        }
       }
-    }).catch(() => {
-      if (!tieneTokenEnHash) {
-        setVerificandoEnlace(false)
-      }
-    })
+    }
+
+    verificarSesionInicial()
 
     // Timeout de seguridad si el token en hash tarda en procesarse
     const timeoutSeguridad = setTimeout(() => {
