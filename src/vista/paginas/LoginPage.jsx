@@ -346,7 +346,11 @@ export function PaginaLogin({ modoInicial = null }) {
               className={`btn-primary btn-auth-submit ${cargando ? 'btn-loading' : ''}`}
               disabled={cargando}
             >
-              {cargando ? 'Creando cuenta...' : 'Crear cuenta y continuar al checkout'}
+              {cargando
+                ? 'Creando cuenta...'
+                : (destinoRedireccion.includes('checkout')
+                    ? 'Crear cuenta y continuar al checkout'
+                    : 'Crear cuenta y continuar')}
             </button>
 
             <p className="auth-terms-notice">
