@@ -20,7 +20,7 @@ export function HeroBanner() {
         </h1>
 
         <p className="hero-subtitle">
-          Teclados mecánicos, ratones de ultra-precisión y sonido inmersivo para tu setup, con garantía de 12 meses.
+          Teclados mecánicos, ratones de ultra-precisión y sonido inmersivo para tu setup, con garantía.
         </p>
 
         <div className="hero-ctas">
@@ -39,7 +39,7 @@ export function HeroBanner() {
           </li>
           <li>
             <IconoPeriferico tipo="shield" size={18} />
-            <span>12 meses de garantía directa</span>
+            <span>garantía directa</span>
           </li>
         </ul>
       </div>
