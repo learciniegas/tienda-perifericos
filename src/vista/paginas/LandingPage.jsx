@@ -15,12 +15,18 @@ import { TarjetaProducto } from '../componentes/ProductCard'
 import { BeneficiosCompra } from '../componentes/TrustBadges'
 import { IconoPeriferico } from '../componentes/PeripheralIcon'
 
+/**
+ * Página inicial: compone banner, categorías, tarjetas de producto y preguntas frecuentes.
+ * El catálogo y la autenticación llegan por hooks; el estado local controla el acordeón de FAQ.
+ */
 export function PaginaInicio() {
+  // useState conserva la pregunta abierta y los resultados de FAQ entre renderizados.
   const { productos, cargando, error } = useCatalogo({ limite: 6 })
   const { usuario } = useAutenticacion()
   const [faqAbierto, setFaqAbierto] = useState(null)
   const [preguntasFrecuentes, setPreguntasFrecuentes] = useState([])
 
+  // Sin dependencias, consulta las FAQ una vez al montar; la limpieza protege frente a respuestas tardías.
   useEffect(() => {
     let activo = true
     obtenerPreguntasFrecuentes()
@@ -78,6 +84,7 @@ export function PaginaInicio() {
             </div>
           ) : (
             <div className="products-grid" role="region" aria-label="Productos de temporada">
+              {/* map crea una tarjeta por producto; la key de id ayuda a React a actualizar la lista. */}
               {productos.slice(0, 6).map((producto) => (
                 <TarjetaProducto key={producto.id} producto={producto} />
               ))}
@@ -174,6 +181,7 @@ export function PaginaInicio() {
           </div>
 
           <div className="faq-accordion-list" role="region" aria-label="Acordeón de preguntas frecuentes">
+            {/* Cada pregunta controla su propia respuesta con un índice compartido con el estado. */}
             {preguntasFrecuentes.map((pregunta, indice) => {
               const abierto = faqAbierto === indice
               const idPregunta = `faq-q-${indice}`

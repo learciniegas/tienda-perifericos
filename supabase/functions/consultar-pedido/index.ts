@@ -1,3 +1,7 @@
+/**
+ * Edge Function GET que consulta un pedido por código para su propietario autenticado.
+ * La invoca la aplicación de seguimiento; valida el token de Core y consulta el proyecto TX.
+ */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "jsr:@supabase/supabase-js@2"
 

@@ -6,6 +6,10 @@
 import { useCarrito } from '../../controlador/useCarrito'
 import { IconoPeriferico } from './PeripheralIcon'
 
+/**
+ * Notificación visual global conectada al contexto del carrito.
+ * No recibe props: desaparece cuando el contexto no tiene notificacionVisual.
+ */
 export function NotificacionCarrito() {
   const { notificacionVisual, limpiarMensaje } = useCarrito()
 

@@ -5,6 +5,7 @@
 
 import { IconoPeriferico } from './PeripheralIcon'
 
+/** Bloque informativo reutilizable que resume cobertura y garantía de la tienda. */
 export function BeneficiosCompra() {
   return (
     <section className="trust-badges-section" aria-label="Garantías y beneficios de compra">

@@ -9,7 +9,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabaseCore } from '../../config/supabaseClient'
 import { IconoPeriferico } from '../componentes/PeripheralIcon'
 
+/**
+ * Formulario de cambio de contraseña abierto desde un enlace de recuperación.
+ * Escucha la sesión temporal de Supabase Auth y solo habilita el cambio cuando el enlace es válido.
+ */
 export function PaginaRestablecerContrasena() {
+  // Estado para campos controlados, comprobación del enlace y mensajes visibles del formulario.
   const [nuevaContrasena, setNuevaContrasena] = useState('')
   const [confirmarContrasena, setConfirmarContrasena] = useState('')
   const [cargando, setCargando] = useState(false)

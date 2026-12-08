@@ -1,3 +1,7 @@
+/**
+ * Edge Function POST que valida identidad y registra reseñas en Core tras comprobar la compra en TX.
+ * catalogoModelo.js la llama con el token de sesión y los campos de la reseña.
+ */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "jsr:@supabase/supabase-js@2"
 

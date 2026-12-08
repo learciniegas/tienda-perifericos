@@ -1,10 +1,7 @@
 /**
- * CONFIGURACIÓN: supabaseClient.js
- * Clientes de Supabase para los dos proyectos arquitectónicos (Fase 7):
- * - supabaseCore: Catálogo, autenticación, perfiles, items_carrito, direcciones, fiscales, reseñas, FAQ, contacto.
- * - supabaseTx: Pedidos, detalles, pagos, inventario de stock y estados.
- *
- * Sin fallbacks ni claves quemadas: requiere obligatoriamente las 4 variables de entorno.
+ * Configura los clientes que conectan el navegador con los proyectos Supabase Core y TX.
+ * Los modelos de catálogo, carrito y checkout importan estos clientes para consultar sus tablas.
+ * Las URL y claves públicas se leen de variables VITE_*; no se incluye aquí una clave privada.
  */
 
 import { createClient } from '@supabase/supabase-js'

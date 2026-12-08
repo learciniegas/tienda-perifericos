@@ -11,7 +11,12 @@ import { useCatalogo } from '../../controlador/useCatalogo'
 import { TarjetaProducto } from '../componentes/ProductCard'
 import { IconoPeriferico } from '../componentes/PeripheralIcon'
 
+/**
+ * Página de catálogo: combina filtros de URL, controles locales y el hook useCatalogo.
+ * Entrega cada producto a TarjetaProducto mediante props; la tarjeta accede al carrito por contexto.
+ */
 export function PaginaCatalogo() {
+  // useSearchParams lee/escribe la query string, para que búsquedas y filtros se puedan compartir como URL.
   const [parametrosBusqueda, establecerParametrosBusqueda] = useSearchParams()
   const terminoBusqueda = parametrosBusqueda.get('q') || ''
   const categoriaUrl = parametrosBusqueda.get('cat') || ''
@@ -26,16 +31,17 @@ export function PaginaCatalogo() {
     buscar
   } = useCatalogo()
 
-  // Estados locales del formulario
+  // useState mantiene los valores de controles mientras el usuario ajusta filtros.
+  // Los resultados y el estado de carga pertenecen al hook useCatalogo.
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(null)
   const [precioDesde, setPrecioDesde] = useState('')
   const [precioHasta, setPrecioHasta] = useState('')
   const [orden, setOrden] = useState('relevancia')
 
-  // Bandera para evitar disparar debounce en el primer render
+  // useRef conserva esta bandera sin provocar un render: solo evita la primera espera de filtros.
   const primerRender = useRef(true)
 
-  // Búsqueda reactiva por query param (HU-05)
+  // Al cambiar q en la URL (por ejemplo desde el encabezado), buscar actualiza productos en el hook.
   useEffect(() => {
     if (terminoBusqueda) {
       buscar(terminoBusqueda)
@@ -63,7 +69,7 @@ export function PaginaCatalogo() {
     }
   }, [categoriaUrl, categorias, actualizarFiltros])
 
-  // Categoría derivada entre estado local y parámetro URL
+  // Prioriza la selección directa; si no existe, resuelve el slug compartido en la URL.
   const categoriaIdEfectiva = categoriaSeleccionada !== null
     ? categoriaSeleccionada
     : (categoriaUrl && categorias.length > 0

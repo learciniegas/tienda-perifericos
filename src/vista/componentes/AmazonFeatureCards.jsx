@@ -9,6 +9,10 @@ import { Link } from 'react-router-dom'
 import { obtenerCategorias } from '../../modelo/catalogoModelo'
 import { IconoPeriferico } from './PeripheralIcon'
 
+/**
+ * Consulta las categorías destacadas al mostrarse la página de inicio y las presenta como enlaces.
+ * useEffect se ejecuta al montar (dependencias vacías); su cleanup evita guardar una respuesta tardía.
+ */
 export function TarjetasDestacadas() {
   const [categorias, setCategorias] = useState([])
 
@@ -17,6 +21,7 @@ export function TarjetasDestacadas() {
     obtenerCategorias()
       .then((todas) => {
         if (!activo) return
+        // Si la base no marca ninguna categoría, muestra las primeras cuatro como alternativa.
         const destacadas = todas.filter(c => c.destacada)
         setCategorias(destacadas.length > 0 ? destacadas : todas.slice(0, 4))
       })
@@ -36,6 +41,7 @@ export function TarjetasDestacadas() {
       </h2>
 
       <div className="amazon-cards-grid">
+        {/* map crea una tarjeta por categoría; cat.id permite a React conservar cada elemento de la lista. */}
         {categorias.map((cat) => (
           <div key={cat.id} className="amazon-feature-card">
             <h3 className="card-heading">{cat.nombre}</h3>

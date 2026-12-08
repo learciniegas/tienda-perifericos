@@ -6,6 +6,7 @@
 import { Link } from 'react-router-dom'
 import { IconoPeriferico } from './PeripheralIcon'
 
+/** Banner estático de bienvenida; lo compone PaginaInicio y enlaza al catálogo. */
 export function HeroBanner() {
   return (
     <section className="hero-banner" aria-labelledby="hero-heading">

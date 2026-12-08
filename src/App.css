@@ -1,6 +1,6 @@
 /**
- * VISTA ESTILOS: App.css
- * Maquetación de la Landing Page y componentes consistentes estilo Amazon.
+ * Estilos de la estructura compartida y de las secciones de la tienda.
+ * App.jsx renderiza el encabezado, contenido y pie; los componentes usan estas clases CSS.
  */
 
 /* Shell principal */
@@ -850,6 +850,8 @@
 .product-image {
   max-width: 100%;
   max-height: 100%;
+  width: auto;
+  height: auto;
   object-fit: contain;
 }
 
@@ -3590,6 +3592,8 @@ body {
 .detail-main-image {
   max-width: 100%;
   max-height: 380px;
+  width: auto;
+  height: auto;
   object-fit: contain;
 }
 

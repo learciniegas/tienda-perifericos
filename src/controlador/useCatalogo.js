@@ -1,19 +1,21 @@
 /**
- * CONTROLADOR: useCatalogo.js
- * Hook personalizado para manejar la lógica de negocio y consultas del catálogo de periféricos.
- * Implementa estabilidad de referencias con useCallback para prevenir re-renders infinitos.
+ * Hook personalizado que conecta una página con consultas, filtros y estado del catálogo.
+ * Devuelve productos, categorías, carga, error y acciones; los cambios de estado
+ * hacen que los componentes que lo usan se vuelvan a renderizar con datos actualizados.
  */
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { obtenerProductos, obtenerCategorias, buscarProductosPorTexto } from '../modelo/catalogoModelo'
 
 export function useCatalogo(filtrosIniciales = {}) {
+  // useState conserva los datos entre renderizados y permite que React actualice la interfaz.
   const [productos, setProductos] = useState([])
   const [categorias, setCategorias] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(null)
   
-  // Guardar filtros iniciales memoizados
+  // useMemo fija el conjunto inicial una sola vez; la directiva siguiente conserva esa intención
+  // aunque filtrosIniciales cambie por identidad al volver a renderizar el componente.
   const configuracionInicial = useMemo(() => ({
     categoria_id: null,
     precio_min: '',
@@ -26,7 +28,8 @@ export function useCatalogo(filtrosIniciales = {}) {
 
   const [filtros, setFiltros] = useState(configuracionInicial)
 
-  // La bandera impide actualizar el estado si la vista se desmonta antes de responder.
+  // Sin dependencias, este efecto carga categorías una vez; el cleanup evita actualizar
+  // el estado de una página que ya salió de pantalla.
   useEffect(() => {
     let activo = true
     obtenerCategorias()
@@ -39,7 +42,7 @@ export function useCatalogo(filtrosIniciales = {}) {
     return () => { activo = false }
   }, [])
 
-  // Cada cambio de filtro vuelve a consultar y ordenar los productos.
+  // Las dependencias hacen que cada cambio de filtros ejecute otra consulta y ordenamiento.
   useEffect(() => {
     let activo = true
 
@@ -80,7 +83,9 @@ export function useCatalogo(filtrosIniciales = {}) {
     return () => { activo = false }
   }, [filtros])
 
-  // La referencia estable evita repetir la búsqueda desde efectos dependientes.
+  /** Busca por texto, actualiza carga/error y reemplaza la lista mostrada. */
+  // useCallback conserva la referencia de buscar para que los efectos que dependen de ella
+  // no se repitan en cada render. El arreglo vacío indica que no depende de valores externos.
   const buscar = useCallback(async (termino) => {
     setCargando(true)
     setError(null)
@@ -94,13 +99,13 @@ export function useCatalogo(filtrosIniciales = {}) {
     }
   }, [])
 
-  // Se conservan los filtros previos para permitir actualizaciones parciales.
+  /** Fusiona solo los filtros enviados con los anteriores para permitir cambios parciales. */
   const actualizarFiltros = useCallback((nuevosFiltros) => {
     setCargando(true)
     setFiltros(prev => ({ ...prev, ...nuevosFiltros }))
   }, [])
 
-  // Restablece el mismo conjunto de valores usado al iniciar el catálogo.
+  /** Vuelve al conjunto de filtros predeterminado del catálogo. */
   const resetearFiltros = useCallback(() => {
     setCargando(true)
     setFiltros({

@@ -1,10 +1,9 @@
 /**
- * CONTROLADOR: AuthContext.jsx
- * Proveedor de contexto para la sesión de usuario conectado exclusivamente con Supabase Core Auth (Fase 6).
- * - La sesión de la app proviene únicamente de supabaseCore.auth.getSession() y onAuthStateChange.
- * - Eliminado todo almacenamiento local de credenciales en texto plano.
- * - Manejo riguroso de eventos SIGNED_OUT, TOKEN_REFRESHED y revocación de sesión.
- * - Actualización de perfil atómica contra perfiles.nombre_completo y auth.updateUser({ email }).
+ * Proveedor global de autenticación: mantiene usuario y carga de sesión en estado React.
+ * App.jsx lo coloca sobre las páginas; useAuth.js permite leer sus datos y acciones.
+ * Supabase Core valida credenciales y emite cambios de sesión; el almacenamiento local
+ * solo conserva un resumen de usuario para la interfaz, nunca la contraseña. children
+ * es el árbol de páginas envuelto; useCallback estabiliza las acciones expuestas al contexto.
  */
 
 import { useState, useEffect, useCallback } from 'react'
@@ -21,7 +20,7 @@ const USUARIO_INVITADO = {
 
 const CLAVE_SESION_LOCAL = 'tienda_perifericos_sesion_activa_v1'
 
-// Limpieza proactiva de credenciales locales obsoletas en texto plano (Fase 6)
+// Elimina un formato antiguo de credenciales que ya no debe conservarse en el navegador.
 try {
   localStorage.removeItem('tienda_perifericos_usuarios_registrados_v1')
 } catch {
@@ -29,10 +28,15 @@ try {
 }
 
 export function ProveedorAutenticacion({ children }) {
+  // useState conserva estos valores entre renderizados; setUsuario actualiza a todos los consumidores.
   const [usuario, setUsuario] = useState(USUARIO_INVITADO)
   const [cargandoSesion, setCargandoSesion] = useState(true)
 
-  // Función auxiliar para obtener el nombre del perfil de la base de datos
+  /**
+   * Resuelve el nombre visible desde perfiles y usa los metadatos de sesión como respaldo.
+   * Recibe el usuario de Supabase y devuelve una promesa con su nombre.
+   */
+  // useCallback conserva la identidad de la función mientras no cambien sus dependencias.
   const obtenerNombrePerfil = useCallback(async (user) => {
     if (!user?.id) return 'Invitado'
     try {
@@ -57,7 +61,8 @@ export function ProveedorAutenticacion({ children }) {
     )
   }, [])
 
-  // Sincronización inicial y escucha de cambios en la sesión de Supabase Auth
+  // Sin dependencias externas: consulta la sesión al montar y se suscribe a cambios de Supabase.
+  // La limpieza cancela la suscripción y evita actualizar estado después de desmontar el proveedor.
   useEffect(() => {
     let activo = true
 
@@ -144,7 +149,10 @@ export function ProveedorAutenticacion({ children }) {
     }
   }, [obtenerNombrePerfil])
 
-  // HU-09: Iniciar Sesión exclusivamente con Supabase Core Auth
+  /**
+   * Inicia sesión con correo y contraseña. Devuelve el usuario de interfaz o lanza un error
+   * que la página de acceso puede mostrar; useCallback conserva una referencia estable.
+   */
   const iniciarSesion = useCallback(
     async (correo, contrasena) => {
       if (!correo || !contrasena) {
@@ -189,7 +197,10 @@ export function ProveedorAutenticacion({ children }) {
     [obtenerNombrePerfil]
   )
 
-  // HU-10: Registro estricto con validaciones de base de datos
+  /**
+   * Valida los datos antes de crear la cuenta en Core. Devuelve el usuario o indica
+   * que falta confirmar el correo, según la respuesta configurada en Supabase.
+   */
   const registrarse = useCallback(async (correo, contrasena, nombreCompleto) => {
     const valNombre = validarNombrePersona(nombreCompleto)
     if (!valNombre.esValido) {
@@ -258,7 +269,7 @@ export function ProveedorAutenticacion({ children }) {
     }
   }, [])
 
-  // Recuperar Contraseña mediante enlace seguro al correo
+  /** Solicita a Supabase el envío de un enlace de recuperación para el correo recibido. */
   const recuperarContrasena = useCallback(async (correo) => {
     const valCorreo = validarCorreoElectronico(correo)
     if (!valCorreo.esValido) {
@@ -280,7 +291,7 @@ export function ProveedorAutenticacion({ children }) {
     }
   }, [])
 
-  // Cerrar Sesión y limpiar estado
+  /** Cierra la sesión remota, limpia datos locales relacionados y actualiza el estado compartido. */
   const cerrarSesion = useCallback(async () => {
     try {
       await supabaseCore.auth.signOut()
@@ -300,7 +311,10 @@ export function ProveedorAutenticacion({ children }) {
     setUsuario(USUARIO_INVITADO)
   }, [])
 
-  // Actualizar perfil: nombre_completo en tabla perfiles y email en Supabase Auth
+  /**
+   * Actualiza nombre y/o correo en sus servicios correspondientes.
+   * Recibe los campos editados y devuelve el usuario actualizado más el estado del cambio de correo.
+   */
   const actualizarPerfil = useCallback(
     async ({ nombre, email }) => {
       if (!usuario?.autenticado || !usuario?.id) {

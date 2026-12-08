@@ -1,3 +1,7 @@
+/**
+ * Configura ESLint para revisar JavaScript y JSX con reglas recomendadas y de React.
+ * Excluye la salida compilada de Vite y habilita globals del navegador.
+ */
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'

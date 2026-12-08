@@ -30,7 +30,8 @@ export const SECTORES_QUITO = [
 ]
 
 /**
- * Invoca de forma segura una Edge Function en Supabase TX enviando el JWT de sesión de Core.
+ * Llama una Edge Function de TX con el token de sesión actual de Core.
+ * Recibe nombre, método, cuerpo y parámetros; devuelve el JSON o lanza error si falla la petición.
  */
 async function invocarFuncionTx(nombreFuncion, { metodo = 'POST', cuerpo = null, params = null } = {}) {
   const { data: { session } } = await supabaseCore.auth.getSession()
@@ -78,6 +79,10 @@ async function invocarFuncionTx(nombreFuncion, { metodo = 'POST', cuerpo = null,
   return resultado
 }
 
+/**
+ * Convierte el identificador de estado en hitos que puede mostrar la línea de seguimiento.
+ * Recibe un número de estado y devuelve una lista con etiquetas y banderas de avance.
+ */
 export function construirPasosSeguimiento(estadoId = 2) {
   const idNum = Number(estadoId) || 2
   return [

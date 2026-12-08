@@ -11,6 +11,10 @@ import { useCarrito } from '../../controlador/useCarrito'
 import { useAutenticacion } from '../../controlador/useAuth'
 import { IconoPeriferico } from './PeripheralIcon'
 
+/**
+ * Barra compartida por todas las páginas. Lee usuario y cantidad del carrito desde contextos,
+ * y envía el término de búsqueda a /catalogo mediante la navegación de React Router.
+ */
 export function Encabezado() {
   const { cantidadTotal } = useCarrito()
   const { usuario, cerrarSesion } = useAutenticacion()
@@ -28,7 +32,7 @@ export function Encabezado() {
     }
   }
 
-  // Cerrar menú de usuario al hacer clic fuera
+  // Sin dependencias, registra el listener una vez; el cleanup lo quita al desmontar el encabezado.
   useEffect(() => {
     function cerrarMenuAlHacerClicFuera(evento) {
       if (referenciaMenuUsuario.current && !referenciaMenuUsuario.current.contains(evento.target)) {
@@ -39,7 +43,7 @@ export function Encabezado() {
     return () => document.removeEventListener('mousedown', cerrarMenuAlHacerClicFuera)
   }, [])
 
-  // Búsqueda simplificada y directa sin selector de categorías
+  // El formulario conserva el texto en estado controlado y traduce el envío a parámetros de URL.
   const ejecutarBusqueda = (evento) => {
     evento.preventDefault()
     const termino = terminoBusqueda.trim()

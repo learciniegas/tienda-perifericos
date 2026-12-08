@@ -1,6 +1,7 @@
 /**
  * MODELO: validadorModelo.js
  * Validadores de negocio sincronizados con las restricciones de la base de datos (Postgres):
+ * - Sanitización/escape HTML para generación segura de documentos descargables (prevención XSS).
  * - Validación de nombres de personas y perfiles (sin números, longitud 2-100, chk_perfiles_nombre).
  * - Validación estricta de correo electrónico (chk_contacto_correo).
  * - Algoritmo de Luhn y formato de tarjeta de crédito/débito por franquicia (Visa, Mastercard, Amex, Diners).
@@ -8,6 +9,23 @@
  * - Validación de RUC ecuatoriano (personas naturales y jurídicas).
  * - Validación de fecha de expiración y código de seguridad CVV.
  */
+
+const MAPA_ESCAPE_HTML = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}
+
+/**
+ * Escapa caracteres especiales HTML para prevenir inyección XSS en plantillas HTML generadas en cliente.
+ * @param {unknown} valor
+ * @returns {string}
+ */
+export function escaparHtml(valor) {
+  return String(valor ?? '').replace(/[&<>"']/g, (caracter) => MAPA_ESCAPE_HTML[caracter])
+}
 
 /**
  * Valida un nombre y apellido conforme al check constraint de Postgres (chk_perfiles_nombre, chk_contacto_nombre).

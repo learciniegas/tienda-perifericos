@@ -6,7 +6,9 @@
 import { Link } from 'react-router-dom'
 import { IconoPeriferico } from './PeripheralIcon'
 
+/** Pie compartido de navegación; App.jsx lo muestra debajo de todas las rutas. */
 export function PieDePagina() {
+  // El botón llama a esta acción para volver al inicio con desplazamiento suave del navegador.
   const volverArriba = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }

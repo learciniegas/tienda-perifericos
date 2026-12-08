@@ -1,9 +1,10 @@
 /**
- * DESIGN SYSTEM & TOKENS GLOBALES: index.css
- * Basado en la paleta de la imagen de referencia y estándares de accesibilidad (Nivel AA y AAA).
+ * Estilos globales: define colores, tipografía, foco visible y reglas reutilizables.
+ * App.jsx importa esta hoja para que botones y controles mantengan la misma apariencia accesible.
  */
 
 :root {
+  /* Variables globales: los componentes y hojas de página reutilizan estos colores y medidas. */
   /* Paleta cromática principal */
   --color-primary: #481b7e;          /* Morado principal (Contraste 12.2:1 sobre blanco - AAA) */
   --color-primary-hover: #371363;    /* Morado oscuro para interacción hover */

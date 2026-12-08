@@ -15,6 +15,20 @@ import { supabaseCore, supabaseTx } from '../config/supabaseClient'
 const CLAVE_LOCAL = 'tienda_perifericos_carrito_v2'
 const CLAVE_LOCAL_LEGACY = 'tienda_perifericos_carrito_v1'
 
+function leerNumeroConfig(valor, defecto) {
+  if (valor === null || valor === undefined || valor === '') return defecto
+  const num = Number(valor)
+  return Number.isFinite(num) && num >= 0 ? num : defecto
+}
+
+function validarCantidadEnteraPositiva(cantidad) {
+  const cant = Number(cantidad)
+  if (!Number.isInteger(cant) || cant <= 0) {
+    throw new Error('La cantidad debe ser un número entero mayor a cero.')
+  }
+  return cant
+}
+
 export const CarritoModelo = {
   /**
    * Obtiene los items del carrito de invitados almacenados en localStorage.
@@ -278,7 +292,12 @@ export const CarritoModelo = {
   /**
    * Mutaciones en base de datos para usuarios autenticados
    */
+  /**
+   * Suma unidades al artículo remoto después de comprobar el stock real en TX.
+   * Recibe usuario, producto y cantidad; devuelve la nueva cantidad o lanza error.
+   */
   async agregarArticuloBD(usuarioId, productoId, cantidad = 1) {
+    const cantidadValida = validarCantidadEnteraPositiva(cantidad)
     // 1. Validar stock real en ecommerce-tx sin stocks ficticios
     const stock = await this.obtenerStockProducto(productoId)
 
@@ -295,7 +314,7 @@ export const CarritoModelo = {
     }
 
     const cantidadActual = actual ? Number(actual.cantidad) || 0 : 0
-    const nuevaCantidad = cantidadActual + cantidad
+    const nuevaCantidad = cantidadActual + cantidadValida
 
     if (nuevaCantidad > stock) {
       throw new Error(
@@ -320,6 +339,7 @@ export const CarritoModelo = {
     return nuevaCantidad
   },
 
+  /** Elimina del carrito remoto la fila que corresponde al usuario y producto indicados. */
   async eliminarArticuloBD(usuarioId, productoId) {
     const { error } = await supabaseCore
       .from('items_carrito')
@@ -332,20 +352,30 @@ export const CarritoModelo = {
     }
   },
 
+  /** Actualiza la cantidad remota solo si es positiva y no supera el inventario. */
   async actualizarCantidadBD(usuarioId, productoId, cantidad) {
-    if (cantidad <= 0) {
+    const cantNum = Number(cantidad)
+    if (!Number.isFinite(cantNum)) {
+      throw new Error('La cantidad debe ser un número válido.')
+    }
+
+    if (cantNum <= 0) {
       return this.eliminarArticuloBD(usuarioId, productoId)
+    }
+
+    if (!Number.isInteger(cantNum)) {
+      throw new Error('La cantidad debe ser un número entero mayor a cero.')
     }
 
     const stock = await this.obtenerStockProducto(productoId)
 
-    if (cantidad > stock) {
+    if (cantNum > stock) {
       throw new Error(`Solo hay ${stock} unidad(es) disponible(s) en inventario.`)
     }
 
     const { error } = await supabaseCore
       .from('items_carrito')
-      .update({ cantidad })
+      .update({ cantidad: cantNum })
       .match({ usuario_id: usuarioId, producto_id: productoId })
 
     if (error) {
@@ -353,9 +383,10 @@ export const CarritoModelo = {
       throw new Error('No se pudo actualizar la cantidad en la base de datos: ' + error.message)
     }
 
-    return cantidad
+    return cantNum
   },
 
+  /** Persiste si el artículo remoto se incluye en el próximo checkout. */
   async alternarSeleccionBD(usuarioId, productoId, nuevoEstado) {
     const { error } = await supabaseCore
       .from('items_carrito')
@@ -368,6 +399,7 @@ export const CarritoModelo = {
     }
   },
 
+  /** Cambia la selección de los artículos remotos indicados; puede limitarse a idsValidos. */
   async seleccionarTodosBD(usuarioId, seleccionados, idsValidos) {
     let query = supabaseCore
       .from('items_carrito')
@@ -385,6 +417,7 @@ export const CarritoModelo = {
     }
   },
 
+  /** Retira de la base únicamente los productos confirmados en el pedido recién creado. */
   async eliminarArticulosCompradosBD(usuarioId, idsComprados) {
     if (!idsComprados || idsComprados.length === 0) return
     const { error } = await supabaseCore
@@ -399,6 +432,7 @@ export const CarritoModelo = {
     }
   },
 
+  /** Borra todos los artículos remotos de un usuario autenticado. */
   async vaciarCarritoBD(usuarioId) {
     const { error } = await supabaseCore
       .from('items_carrito')
@@ -428,14 +462,14 @@ export const CarritoModelo = {
       return acumulado + (articulo.precio * articulo.cantidad)
     }, 0)
 
-    const ivaPorcentaje = Number(configuracion?.iva_porcentaje) || 0.15
-    const envioGratisDesde = Number(configuracion?.envio_gratis_desde) || 50.00
-    const costoEnvio = Number(configuracion?.costo_envio) || 5.00
+    const ivaPorcentaje = leerNumeroConfig(configuracion?.iva_porcentaje, 0.15)
+    const envioGratisDesde = leerNumeroConfig(configuracion?.envio_gratis_desde, 50.00)
+    const costoEnvio = leerNumeroConfig(configuracion?.costo_envio, 5.00)
 
-    // Envíos a Quito y provincia de Pichincha: Gratis a partir de $50 (>=), caso contrario costo de envío
+    // Envíos a Quito y provincia de Pichincha: Gratis a partir del umbral (>=), caso contrario costo de envío
     const envio = subtotal >= envioGratisDesde || subtotal === 0 ? 0 : costoEnvio
     const impuestos = +(subtotal * ivaPorcentaje).toFixed(2)
-    const total = +(subtotal + envio + impuestos).toFixed(2)
+    const total = +Math.max(0, subtotal + envio + impuestos).toFixed(2)
 
     const articulosComprables = articulos.filter(art => !art.agotado && art.stock_disponible > 0)
     const todosSeleccionados =

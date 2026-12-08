@@ -6,6 +6,7 @@
 import { Link } from 'react-router-dom'
 import { IconoPeriferico } from '../componentes/PeripheralIcon'
 
+/** Página de respaldo para cualquier URL que no coincida con una ruta declarada en App.jsx. */
 export function PaginaNoEncontrada() {
   return (
     <div className="login-page-container">

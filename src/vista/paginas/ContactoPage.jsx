@@ -10,10 +10,14 @@ import { supabaseCore } from '../../config/supabaseClient'
 import { useAutenticacion } from '../../controlador/useAuth'
 import { validarNombrePersona, validarCorreoElectronico } from '../../modelo/validadorModelo'
 
+/**
+ * Formulario de contacto: valida los campos y envía el mensaje a Supabase Core.
+ * Si hay usuario autenticado, lee su identidad del contexto para precargar los datos.
+ */
 export function PaginaContacto() {
   const { usuario } = useAutenticacion()
 
-  // Precargar nombre y correo solo si hay una sesión real activa (evitar "Invitado")
+  // useState inicializa campos controlados desde la sesión una vez; onChange permite editarlos.
   const [nombre, setNombre] = useState(() => (usuario?.autenticado && usuario?.nombre !== 'Invitado' ? usuario.nombre : ''))
   const [correo, setCorreo] = useState(() => (usuario?.autenticado && usuario?.email ? usuario.email : ''))
   const [asunto, setAsunto] = useState('Consulta sobre un pedido')

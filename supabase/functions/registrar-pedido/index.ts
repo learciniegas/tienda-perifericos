@@ -1,3 +1,7 @@
+/**
+ * Edge Function POST para crear pedidos de forma transaccional en Supabase TX.
+ * Recibe carrito, dirección y datos fiscales; valida al usuario en Core y delega escrituras atómicas.
+ */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "jsr:@supabase/supabase-js@2"
 
@@ -120,6 +124,13 @@ Deno.serve(async (req: Request) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" }
         })
       }
+      const cantRaw = Number(item.cantidad)
+      if (!Number.isInteger(cantRaw) || cantRaw < 1 || cantRaw > 99) {
+        return new Response(JSON.stringify({ error: `La cantidad solicitada para "${prod.nombre}" debe ser un entero entre 1 y 99.` }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        })
+      }
     }
 
     // 3. Consultar configuración de negocio desde Core (o valores por defecto del sistema)
@@ -135,9 +146,9 @@ Deno.serve(async (req: Request) => {
       if (Array.isArray(configRows)) {
         for (const row of configRows) {
           const val = typeof row.valor === "number" ? row.valor : Number(row.valor)
-          if (row.clave === "iva_porcentaje" && !isNaN(val)) ivaPorcentaje = val
-          if (row.clave === "envio_gratis_desde" && !isNaN(val)) envioGratisDesde = val
-          if (row.clave === "costo_envio" && !isNaN(val)) costoEnvioBase = val
+          if (row.clave === "iva_porcentaje" && Number.isFinite(val) && val >= 0) ivaPorcentaje = val
+          if (row.clave === "envio_gratis_desde" && Number.isFinite(val) && val >= 0) envioGratisDesde = val
+          if (row.clave === "costo_envio" && Number.isFinite(val) && val >= 0) costoEnvioBase = val
         }
       }
     } catch {
@@ -147,7 +158,7 @@ Deno.serve(async (req: Request) => {
     const itemsValidados = items.map(item => {
       const prod = mapaProductos.get(Number(item.producto_id))!
       const precioUnitario = Number(prod.precio)
-      const cant = Math.max(1, Math.min(Number(item.cantidad) || 1, 99))
+      const cant = Number(item.cantidad)
       return {
         producto_id: prod.id,
         nombre: prod.nombre,

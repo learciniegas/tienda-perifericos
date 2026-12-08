@@ -5,6 +5,10 @@
 
 import { useCarrito } from '../../controlador/useCarrito'
 
+/**
+ * Publica mensajes del contexto del carrito en una región ARIA para lectores de pantalla.
+ * App.jsx lo mantiene montado para anunciar cambios aunque no haya un toast visible.
+ */
 export function AnunciadorAccesible() {
   const { mensajeAccesible } = useCarrito()
 

@@ -12,6 +12,10 @@ import { useCarrito } from '../../controlador/useCarrito'
 import { useAutenticacion } from '../../controlador/useAuth'
 import { IconoPeriferico } from '../componentes/PeripheralIcon'
 
+/**
+ * Página del carrito: consume el estado global, presenta artículos y conecta controles con acciones.
+ * Los handlers llaman al contexto; no se copia aquí el estado persistido del carrito.
+ */
 export function PaginaCarrito() {
   const { usuario } = useAutenticacion()
   const {
@@ -42,6 +46,7 @@ export function PaginaCarrito() {
       </div>
 
       {/* Banner de avisos de inventario (ajustes de stock o retiro de inactivos) */}
+      {/* && renderiza solo con avisos; map dibuja la lista y la key permite a React identificar cada fila. */}
       {avisosInventario && avisosInventario.length > 0 && (
         <div className="selection-alert-banner" role="status" aria-live="polite">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>

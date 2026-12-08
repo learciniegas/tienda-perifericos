@@ -4,6 +4,10 @@
  * Soporta normalización flexible de categorías (singular/plural, acentos).
  */
 
+/**
+ * Componente SVG reutilizable. Recibe nombre/categoría, tamaño y atributos visuales por props;
+ * normaliza el nombre para elegir el dibujo correcto y usa un icono genérico si no hay coincidencia.
+ */
 export function IconoPeriferico({ tipo, className = '', size = 24, 'aria-hidden': ariaHidden = true }) {
   const props = {
     width: size,
@@ -19,6 +23,7 @@ export function IconoPeriferico({ tipo, className = '', size = 24, 'aria-hidden'
   }
 
   // Normaliza acentos y mayúsculas para aceptar categorías del catálogo y nombres del icono.
+  // NFD separa los acentos de las letras para que la expresión regular pueda retirarlos.
   const tipoNormalizado = String(tipo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
 
   if (tipoNormalizado.includes('teclado') || tipoNormalizado.includes('keyboard')) {

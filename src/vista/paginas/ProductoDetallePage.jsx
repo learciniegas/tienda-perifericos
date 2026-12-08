@@ -12,6 +12,10 @@ import { useCarrito } from '../../controlador/useCarrito'
 import { useAutenticacion } from '../../controlador/useAuth'
 import { IconoPeriferico } from '../componentes/PeripheralIcon'
 
+/**
+ * Página para una ruta /producto/:id. useParams aporta el identificador;
+ * la página carga producto y reseñas, y sus acciones usan los contextos de usuario y carrito.
+ */
 export function PaginaProductoDetalle() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -27,7 +31,8 @@ export function PaginaProductoDetalle() {
   const [mensajeExito, setMensajeExito] = useState(false)
   const [errorAgregar, setErrorAgregar] = useState('')
 
-  // Estado de reseñas y valoraciones (Release 3)
+  // useState guarda datos de carga, formularios y resultados; al actualizarlos React renderiza de nuevo.
+  // La reseña tiene un estado separado para mostrar errores sin mezclarlos con los del producto.
   const [resenasData, setResenasData] = useState({
     lista: [],
     total: 0,
@@ -48,7 +53,7 @@ export function PaginaProductoDetalle() {
   const [comproProducto, setComproProducto] = useState(false)
   const [verificandoCompra, setVerificandoCompra] = useState(false)
 
-  // Verificar en Supabase TX si el usuario compró este periférico (fuente de verdad)
+  // Depende de sesión e id: verifica la compra cuando estos cambian y limpia efectos al desmontar.
   useEffect(() => {
     let activo = true
     if (usuario?.autenticado && usuario?.id && id) {
@@ -285,6 +290,9 @@ export function PaginaProductoDetalle() {
                 src={producto.imagen_url}
                 alt={producto.imagen_alt || `${producto.categoria} ${producto.nombre} en alta definición`}
                 className="detail-main-image"
+                width="420"
+                height="380"
+                decoding="async"
                 onError={() => setImagenFallo(true)}
               />
             ) : (

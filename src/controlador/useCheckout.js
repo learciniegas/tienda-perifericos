@@ -1,10 +1,7 @@
 /**
- * CONTROLADOR: useCheckout.js
- * Orquestador de la lógica de negocio para el proceso de checkout transaccional en Quito:
- * - Gestión y validación de direcciones de entrega en Quito (HU-05).
- * - Gestión y validación de datos fiscales con Cédula/RUC ecuatoriano (HU-05).
- * - Validación en el cliente del pago seguro con tarjeta (Algoritmo de Luhn) (HU-08).
- * - Ejecución del checkout transaccional y generación del comprobante (HU-08).
+ * Hook que concentra el estado y las acciones del checkout para CheckoutPage.jsx.
+ * Lee usuario y selección de carrito desde contextos; devuelve formularios controlados,
+ * errores de validación, estado de proceso y la orden confirmada.
  */
 
 import { useState, useEffect, useCallback } from 'react'
@@ -26,7 +23,8 @@ export function useCheckout() {
   const { usuario } = useAutenticacion()
   const { articulosSeleccionados, totales, eliminarArticulosComprados } = useCarrito()
 
-  // Estado de direcciones
+  // Estos valores controlan formularios; sus setters provocan el render actualizado.
+  // Direcciones de entrega
   const [direcciones, setDirecciones] = useState([])
   const [direccionSeleccionadaId, setDireccionSeleccionadaId] = useState('')
   const [modoNuevaDireccion, setModoNuevaDireccion] = useState(false)
@@ -41,7 +39,7 @@ export function useCheckout() {
   })
   const [erroresDireccion, setErroresDireccion] = useState({})
 
-  // Estado de datos fiscales
+  // Datos de facturación y errores independientes de los de dirección.
   const [datosFiscales, setDatosFiscales] = useState([])
   const [fiscalSeleccionadoId, setFiscalSeleccionadoId] = useState('')
   const [modoNuevoFiscal, setModoNuevoFiscal] = useState(false)
@@ -55,7 +53,7 @@ export function useCheckout() {
   })
   const [erroresFiscal, setErroresFiscal] = useState({})
 
-  // Estado de tarjeta de crédito / débito
+  // El pago se mantiene en estado para validar y mostrar cambios; no se persiste aquí.
   const [datosTarjeta, setDatosTarjeta] = useState(() => ({
     numero: '',
     titular: (usuario?.nombre && usuario.nombre !== 'Invitado') ? usuario.nombre : '',
@@ -65,13 +63,13 @@ export function useCheckout() {
   const [marcaTarjeta, setMarcaTarjeta] = useState('desconocida')
   const [erroresPago, setErroresPago] = useState({})
 
-  // Estado de transacción y resultado
+  // Indicadores visuales de carga, error y resultado del pedido.
   const [cargandoInicial, setCargandoInicial] = useState(true)
   const [procesando, setProcesando] = useState(false)
   const [errorTransaccion, setErrorTransaccion] = useState('')
   const [ordenConfirmada, setOrdenConfirmada] = useState(null)
 
-  // Carga inicial de datos guardados
+  // Al cambiar usuario se cargan sus datos guardados; Promise.all solicita ambos grupos a la vez.
   useEffect(() => {
     let activo = true
 
@@ -119,7 +117,8 @@ export function useCheckout() {
     }
   }, [usuario])
 
-  // Manejo de formulario de nueva dirección
+  /** Actualiza un campo controlado y borra el error asociado al campo editado. */
+  // useCallback evita crear nuevas referencias en cada render para acciones entregadas a la página.
   const actualizarCampoNuevaDireccion = useCallback((campo, valor) => {
     setFormNuevaDireccion(prev => ({ ...prev, [campo]: valor }))
     setErroresDireccion(prev => ({ ...prev, [campo]: '' }))
@@ -164,7 +163,7 @@ export function useCheckout() {
     }
   }, [formNuevaDireccion, usuario])
 
-  // Manejo de formulario de nuevos datos fiscales
+  /** Actualiza un campo fiscal controlado y elimina su error anterior. */
   const actualizarCampoNuevoFiscal = useCallback((campo, valor) => {
     setFormNuevoFiscal(prev => ({ ...prev, [campo]: valor }))
     setErroresFiscal(prev => ({ ...prev, [campo]: '' }))
@@ -208,7 +207,7 @@ export function useCheckout() {
     }
   }, [formNuevoFiscal, usuario])
 
-  // Manejo de datos de tarjeta de crédito/débito
+  /** Formatea el valor mientras se escribe y actualiza la marca cuando cambia el número. */
   const actualizarCampoTarjeta = useCallback((campo, valor) => {
     setErroresPago(prev => ({ ...prev, [campo]: '', general: '' }))
 
@@ -234,7 +233,10 @@ export function useCheckout() {
     setDatosTarjeta(prev => ({ ...prev, [campo]: valor }))
   }, [])
 
-  // Confirmar compra transaccional (HU-08)
+  /**
+   * Valida carrito, dirección, factura y tarjeta antes de enviar el pedido al modelo.
+   * Recibe el evento del formulario para evitar su envío tradicional y devuelve éxito o fallo.
+   */
   const confirmarCompra = useCallback(async (e) => {
     if (e) e.preventDefault()
     setErrorTransaccion('')

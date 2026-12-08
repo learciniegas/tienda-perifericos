@@ -9,8 +9,14 @@ import { Link } from 'react-router-dom'
 import { useCarrito } from '../../controlador/useCarrito'
 import { IconoPeriferico } from './PeripheralIcon'
 
+/**
+ * Tarjeta reutilizable que muestra un producto del catálogo y permite agregarlo al carrito.
+ * PaginaInicio o PaginaCatalogo envían `producto` por props; la acción agregarAlCarrito
+ * viene del contexto compartido y el estado local muestra el resultado de la interacción.
+ */
 export function TarjetaProducto({ producto }) {
   const { agregarAlCarrito } = useCarrito()
+  // Estos estados solo afectan esta tarjeta: fallos de imagen, envío y mensaje de error.
   const [imagenFallo, setImagenFallo] = useState(false)
   const [agregando, setAgregando] = useState(false)
   const [errorLocal, setErrorLocal] = useState('')
@@ -40,6 +46,7 @@ export function TarjetaProducto({ producto }) {
     : null
   const enStock = Boolean(producto.en_stock)
 
+  // La expresión condicional cambia entre imagen real y fallback; cada detalle enlaza a su ruta.
   return (
     <article className="product-card" aria-labelledby={`prod-title-${producto.id}`}>
       {/* Contenedor de imagen con fallback visual */}
@@ -49,7 +56,10 @@ export function TarjetaProducto({ producto }) {
             src={producto.imagen_url}
             alt={producto.imagen_alt || `${producto.categoria} ${producto.nombre}`}
             className="product-image"
+            width="240"
+            height="200"
             loading="lazy"
+            decoding="async"
             onError={() => setImagenFallo(true)}
           />
         ) : (

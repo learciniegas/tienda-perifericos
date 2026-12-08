@@ -1,7 +1,10 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
+/**
+ * Configuración de Vite: activa la transformación de JSX y divide dependencias grandes
+ * en fragmentos de salida separados para Supabase y React durante el build.
+ */
 export default defineConfig({
   plugins: [react()],
   build: {

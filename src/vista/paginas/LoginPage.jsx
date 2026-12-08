@@ -11,6 +11,10 @@ import { useAutenticacion } from '../../controlador/useAuth'
 import { IconoPeriferico } from '../componentes/PeripheralIcon'
 import { validarNombrePersona, validarCorreoElectronico } from '../../modelo/validadorModelo'
 
+/**
+ * Formulario de acceso, registro y recuperación. App.jsx puede enviar modoInicial como prop;
+ * la URL también puede seleccionar el modo y el destino al que se navega tras autenticar.
+ */
 export function PaginaLogin({ modoInicial = null }) {
   const [parametrosUrl] = useSearchParams()
   const destinoRedireccion = parametrosUrl.get('redirect') || '/catalogo'
@@ -18,7 +22,7 @@ export function PaginaLogin({ modoInicial = null }) {
 
   const { iniciarSesion, registrarse, recuperarContrasena } = useAutenticacion()
 
-  // Modo calculado según props de ruta o parámetros de URL
+  // Combina la prop del padre con los parámetros de URL; el estado manual permite cambiar de pestaña.
   const modoCalculado = modoInicial || (
     parametrosUrl.get('mode') === 'register' || parametrosUrl.get('mode') === 'registro'
       ? 'registro'
@@ -42,7 +46,7 @@ export function PaginaLogin({ modoInicial = null }) {
     setMensajeExito('')
   }
 
-  // Campos de formulario
+  // Los inputs controlados muestran estos estados y onChange los actualiza en cada escritura.
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [nombreCompleto, setNombreCompleto] = useState('')

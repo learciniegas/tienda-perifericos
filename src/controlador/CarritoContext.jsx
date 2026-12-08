@@ -1,11 +1,9 @@
 /**
- * CONTROLADOR: CarritoContext.jsx
- * Proveedor de contexto para el carrito de compras con soporte para:
- * - Persistencia por usuario autenticado en ecommerce-core.items_carrito (Fase 4).
- * - Sincronización y validación de inventario en tiempo real con ecommerce-tx.inventario.
- * - Carrito de invitados en localStorage conteniendo solo [{ producto_id, cantidad, seleccionado }].
- * - Fusión automática al autenticarse mediante RPC fusionar_carrito.
- * - Selección parcial de artículos (HU-07) y totales dinámicos para Pichincha (HU-08).
+ * Proveedor global del carrito: centraliza artículos, totales, avisos y acciones.
+ * App.jsx lo coloca dentro de la autenticación; páginas y tarjetas leen el estado con useCarrito.js.
+ * Guarda carritos de invitados en localStorage y carritos autenticados en Core,
+ * verificando el inventario real en TX antes de permitir compras. children es el contenido
+ * de React que el proveedor envuelve; useCallback estabiliza acciones compartidas.
  */
 
 import { useState, useCallback, useMemo, useEffect } from 'react'
@@ -23,7 +21,8 @@ export function ProveedorCarrito({ children }) {
   const [mensajeAccesible, setMensajeAccesible] = useState('')
   const [notificacionVisual, setNotificacionVisual] = useState(null)
 
-  // Carga inicial de configuración de negocio de la tienda (IVA y envío)
+  // Sin dependencias, este efecto carga IVA y envío al montar. La limpieza evita guardar
+  // la respuesta si el proveedor se desmonta antes de terminar la consulta.
   useEffect(() => {
     let activo = true
     obtenerConfiguracionTienda()
@@ -37,7 +36,13 @@ export function ProveedorCarrito({ children }) {
     }
   }, [])
 
-  // Sincronización y carga del carrito según estado de autenticación
+  /**
+   * Carga el origen adecuado según usuario: fusiona el carrito de invitado al iniciar sesión
+   * y contrasta sus artículos con productos e inventario. No recibe argumentos;
+   * actualiza el estado compartido y comunica errores mediante avisos de interfaz.
+   */
+  // useCallback mantiene estable la función mientras usuario no cambie; así el efecto de abajo
+  // no vuelve a ejecutarse solo porque el proveedor renderizó por otra actualización.
   const sincronizarCarrito = useCallback(async () => {
     setCargando(true)
     try {
@@ -110,7 +115,11 @@ export function ProveedorCarrito({ children }) {
     setAvisosInventario([])
   }, [])
 
-  // HU-04 y HU-06: Agregar al carrito con validación de stock y persistencia en BD
+  /**
+   * Añade un producto, validando stock tanto para invitados como para usuarios registrados.
+   * Recibe producto y cantidad; devuelve { ok } o { ok, error } para que la tarjeta
+   * pueda mostrar el resultado sin duplicar la lógica de persistencia.
+   */
   const agregarAlCarrito = useCallback(
     async (producto, cantidad = 1) => {
       try {
@@ -118,8 +127,13 @@ export function ProveedorCarrito({ children }) {
           throw new Error('Producto no válido.')
         }
 
+        const cantidadValida = Number(cantidad)
+        if (!Number.isInteger(cantidadValida) || cantidadValida <= 0) {
+          throw new Error('La cantidad debe ser un número entero mayor a cero.')
+        }
+
         if (usuario?.autenticado && usuario?.id) {
-          await CarritoModelo.agregarArticuloBD(usuario.id, producto.id, cantidad)
+          await CarritoModelo.agregarArticuloBD(usuario.id, producto.id, cantidadValida)
           // Recargar carrito enriquecido desde la BD
           const itemsRemotos = await CarritoModelo.obtenerItemsRemotos(usuario.id)
           const { articulos: nuevos } = await CarritoModelo.sincronizarYEnriquecer(
@@ -144,7 +158,7 @@ export function ProveedorCarrito({ children }) {
           const itemsLocales = CarritoModelo.obtenerItemsLocales()
           const idx = itemsLocales.findIndex(i => i.producto_id === producto.id)
           const cantidadActual = idx >= 0 ? itemsLocales[idx].cantidad : 0
-          const nuevaCantidad = cantidadActual + cantidad
+          const nuevaCantidad = cantidadActual + cantidadValida
 
           if (nuevaCantidad > stock) {
             throw new Error(
@@ -158,7 +172,7 @@ export function ProveedorCarrito({ children }) {
           } else {
             itemsLocales.push({
               producto_id: producto.id,
-              cantidad: Math.max(1, cantidad),
+              cantidad: cantidadValida,
               seleccionado: true
             })
           }
@@ -195,7 +209,7 @@ export function ProveedorCarrito({ children }) {
     [usuario]
   )
 
-  // HU-07: Eliminar del carrito
+  /** Elimina un producto del origen persistente correspondiente y actualiza la lista visible. */
   const eliminarDelCarrito = useCallback(
     async (productoId, nombreProducto = 'Producto') => {
       try {
@@ -224,11 +238,20 @@ export function ProveedorCarrito({ children }) {
     [usuario]
   )
 
-  // Actualizar cantidad con validación de stock
+  /** Cambia la cantidad; una cantidad cero o menor delega en la acción de eliminación. */
   const actualizarCantidad = useCallback(
     async (productoId, cantidad) => {
-      if (cantidad <= 0) {
+      const cantidadNum = Number(cantidad)
+      if (!Number.isFinite(cantidadNum)) {
+        setMensajeAccesible('La cantidad ingresada no es válida.')
+        return
+      }
+      if (cantidadNum <= 0) {
         return eliminarDelCarrito(productoId)
+      }
+      if (!Number.isInteger(cantidadNum)) {
+        setMensajeAccesible('La cantidad debe ser un número entero mayor a cero.')
+        return
       }
 
       try {
@@ -236,7 +259,7 @@ export function ProveedorCarrito({ children }) {
           const cantFinal = await CarritoModelo.actualizarCantidadBD(
             usuario.id,
             productoId,
-            cantidad
+            cantidadNum
           )
           setArticulos(prev =>
             prev.map(art => (art.id === productoId ? { ...art, cantidad: cantFinal } : art))
@@ -244,13 +267,13 @@ export function ProveedorCarrito({ children }) {
         } else {
           // Validar stock real en almacén de TX para invitados
           const stock = await CarritoModelo.obtenerStockProducto(productoId)
-          if (cantidad > stock) {
+          if (cantidadNum > stock) {
             throw new Error(`Solo hay ${stock} unidad(es) disponible(s) en inventario.`)
           }
 
           const itemsLocales = CarritoModelo.obtenerItemsLocales().map(i => {
             if (i.producto_id === productoId) {
-              return { ...i, cantidad: Math.max(1, cantidad) }
+              return { ...i, cantidad: cantidadNum }
             }
             return i
           })
@@ -268,7 +291,7 @@ export function ProveedorCarrito({ children }) {
     [usuario, eliminarDelCarrito]
   )
 
-  // HU-07: Alternar selección individual
+  /** Cambia si un artículo disponible se incluirá en el checkout. */
   const alternarSeleccion = useCallback(
     async (productoId) => {
       const actual = articulos.find(a => a.id === productoId)
@@ -299,7 +322,7 @@ export function ProveedorCarrito({ children }) {
     [articulos, usuario]
   )
 
-  // HU-07: Seleccionar o deseleccionar todos los disponibles
+  /** Actualiza la selección de todos los artículos que todavía tienen stock. */
   const seleccionarTodos = useCallback(
     async (seleccionados = true) => {
       const comprables = articulos.filter(a => !a.agotado && a.stock_disponible > 0)
@@ -339,7 +362,7 @@ export function ProveedorCarrito({ children }) {
     [articulos, usuario]
   )
 
-  // HU-08: Remover solo los artículos comprados tras confirmar orden
+  /** Retira del carrito únicamente los artículos incluidos en la compra confirmada. */
   const eliminarArticulosComprados = useCallback(
     async (articulosComprados = []) => {
       const idsComprados = articulosComprados.map(a => a.id)
@@ -361,7 +384,7 @@ export function ProveedorCarrito({ children }) {
     [usuario]
   )
 
-  // Vaciar carrito
+  /** Borra todos los artículos del carrito actual, local o remoto. */
   const vaciarCarrito = useCallback(async () => {
     try {
       if (usuario?.autenticado && usuario?.id) {
@@ -377,7 +400,7 @@ export function ProveedorCarrito({ children }) {
     }
   }, [usuario])
 
-  // Cálculo memoizado de totales dinámicos
+  // useMemo recalcula totales solo cuando cambian artículos o configuración de negocio.
   const totales = useMemo(() => {
     return CarritoModelo.calcularTotales(articulos, configuracion)
   }, [articulos, configuracion])

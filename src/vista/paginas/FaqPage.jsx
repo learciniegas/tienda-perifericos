@@ -9,12 +9,17 @@ import { Link } from 'react-router-dom'
 import { obtenerPreguntasFrecuentes } from '../../modelo/catalogoModelo'
 import { IconoPeriferico } from '../componentes/PeripheralIcon'
 
+/**
+ * Página de ayuda: carga preguntas desde el modelo y permite abrir/cerrar respuestas.
+ * El mapa de respuestas abiertas vive en estado local, por lo que las preguntas pueden alternarse.
+ */
 export function PaginaPreguntasFrecuentes() {
   const [preguntas, setPreguntas] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(null)
   const [respuestasAbiertas, setRespuestasAbiertas] = useState({ 1: true, 2: true })
 
+  // Sin dependencias, pide las preguntas al entrar; limpia el efecto para ignorar respuestas tardías.
   useEffect(() => {
     let activo = true
     obtenerPreguntasFrecuentes()

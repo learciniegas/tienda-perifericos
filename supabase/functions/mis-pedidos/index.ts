@@ -1,3 +1,7 @@
+/**
+ * Edge Function que entrega el historial de pedidos del usuario autenticado.
+ * La página de cuenta/seguimiento consume esta respuesta; los pedidos se consultan en TX.
+ */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "jsr:@supabase/supabase-js@2"
 

@@ -10,6 +10,10 @@ import { CheckoutModelo } from '../../modelo/checkoutModelo'
 import { useAutenticacion } from '../../controlador/useAuth'
 import { IconoPeriferico } from '../componentes/PeripheralIcon'
 
+/**
+ * Página de seguimiento: obtiene el código desde la URL y consulta pedidos de la cuenta autenticada.
+ * La propiedad de la orden se valida en el modelo/servidor, no mediante datos guardados en el navegador.
+ */
 export function PaginaSeguimiento() {
   const { usuario } = useAutenticacion()
   const [parametrosUrl] = useSearchParams()
@@ -20,7 +24,7 @@ export function PaginaSeguimiento() {
   const [cargando, setCargando] = useState(() => Boolean(usuario?.autenticado && usuario?.id))
   const [error, setError] = useState('')
 
-  // Cargar pedido por URL o el pedido más reciente del usuario autenticado
+  // Se repite la consulta cuando cambia usuario o código; cleanup descarta resultados tardíos.
   useEffect(() => {
     let activo = true
 

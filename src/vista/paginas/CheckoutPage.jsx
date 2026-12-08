@@ -8,13 +8,18 @@ import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCheckout } from '../../controlador/useCheckout'
 import { useAutenticacion } from '../../controlador/useAuth'
+import { escaparHtml } from '../../modelo/validadorModelo'
 import { IconoPeriferico } from '../componentes/PeripheralIcon'
 
+/**
+ * Página de compra: usa useCheckout para controlar formularios y procesar el pedido,
+ * y useAutenticacion para dirigir a quien no tiene sesión al acceso.
+ */
 export function PaginaCheckout() {
   const { usuario } = useAutenticacion()
   const navigate = useNavigate()
 
-  // Impresión limpia del comprobante sin cabecera ni pie de página del navegador
+  // La ventana de impresión usa los estilos @media print; se restaura el título al terminar.
   const manejarImprimirComprobante = () => {
     const tituloOriginal = document.title
     document.title = ''
@@ -22,9 +27,24 @@ export function PaginaCheckout() {
     document.title = tituloOriginal
   }
 
-  // Descarga directa del comprobante digital en formato HTML oficial (HU-08 / Opción 2)
+  // Genera un documento descargable con los datos confirmados sin cambiar la ruta de la aplicación.
   const manejarDescargarComprobante = () => {
     if (!ordenConfirmada) return
+
+    const codigoSeguro = escaparHtml(ordenConfirmada.codigo)
+    const fechaSegura = escaparHtml(ordenConfirmada.fecha)
+    const horaSegura = escaparHtml(ordenConfirmada.hora)
+    const razonSocialSegura = escaparHtml(ordenConfirmada.datosFiscales.razonSocial)
+    const tipoFiscalSeguro = escaparHtml(ordenConfirmada.datosFiscales.tipo)
+    const identificacionSegura = escaparHtml(ordenConfirmada.datosFiscales.identificacion)
+    const direccionFiscalSegura = escaparHtml(ordenConfirmada.datosFiscales.direccionFiscal || 'Quito, Pichincha')
+    const correoClienteSeguro = escaparHtml(ordenConfirmada.cliente.correo)
+    const sectorSeguro = escaparHtml(ordenConfirmada.direccionEnvio.sector)
+    const callePrincipalSegura = escaparHtml(ordenConfirmada.direccionEnvio.callePrincipal)
+    const numeracionSegura = escaparHtml(ordenConfirmada.direccionEnvio.numeracion)
+    const referenciaSegura = escaparHtml(ordenConfirmada.direccionEnvio.referencia || 'N/A')
+    const marcaTarjetaSegura = escaparHtml(String(ordenConfirmada.marcaTarjeta || '').toUpperCase())
+    const ultimosDigitosSeguro = escaparHtml(ordenConfirmada.ultimosDigitosTarjeta)
 
     // Estructuración del documento digital oficial sin elementos interactivos de navegación web
     const htmlContenido = `<!DOCTYPE html>
@@ -32,7 +52,7 @@ export function PaginaCheckout() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Comprobante de Pedido #${ordenConfirmada.codigo} - Periféricos Quito</title>
+  <title>Comprobante de Pedido #${codigoSeguro} - Periféricos Quito</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -199,25 +219,25 @@ export function PaginaCheckout() {
         <p class="brand-meta">soporte@perifericosquito.com</p>
       </div>
       <div class="order-box">
-        <div class="order-number">#${ordenConfirmada.codigo}</div>
-        <div class="order-date">Fecha: ${ordenConfirmada.fecha} - ${ordenConfirmada.hora}</div>
+        <div class="order-number">#${codigoSeguro}</div>
+        <div class="order-date">Fecha: ${fechaSegura} - ${horaSegura}</div>
       </div>
     </div>
 
     <div class="info-grid">
       <div class="info-col">
         <h3>Datos de Facturación</h3>
-        <p><strong>Razón Social:</strong> ${ordenConfirmada.datosFiscales.razonSocial}</p>
-        <p><strong>${ordenConfirmada.datosFiscales.tipo}:</strong> ${ordenConfirmada.datosFiscales.identificacion}</p>
-        <p><strong>Dirección Fiscal:</strong> ${ordenConfirmada.datosFiscales.direccionFiscal || 'Quito, Pichincha'}</p>
-        <p><strong>Correo de Contacto:</strong> ${ordenConfirmada.cliente.correo}</p>
+        <p><strong>Razón Social:</strong> ${razonSocialSegura}</p>
+        <p><strong>${tipoFiscalSeguro}:</strong> ${identificacionSegura}</p>
+        <p><strong>Dirección Fiscal:</strong> ${direccionFiscalSegura}</p>
+        <p><strong>Correo de Contacto:</strong> ${correoClienteSeguro}</p>
       </div>
       <div class="info-col">
         <h3>Dirección de Entrega (Quito)</h3>
-        <p><strong>Sector:</strong> ${ordenConfirmada.direccionEnvio.sector}</p>
-        <p><strong>Calle Principal:</strong> ${ordenConfirmada.direccionEnvio.callePrincipal}</p>
-        <p><strong>Numeración:</strong> ${ordenConfirmada.direccionEnvio.numeracion}</p>
-        <p><strong>Referencia:</strong> ${ordenConfirmada.direccionEnvio.referencia || 'N/A'}</p>
+        <p><strong>Sector:</strong> ${sectorSeguro}</p>
+        <p><strong>Calle Principal:</strong> ${callePrincipalSegura}</p>
+        <p><strong>Numeración:</strong> ${numeracionSegura}</p>
+        <p><strong>Referencia:</strong> ${referenciaSegura}</p>
       </div>
     </div>
 
@@ -233,10 +253,10 @@ export function PaginaCheckout() {
       <tbody>
         ${ordenConfirmada.articulos.map(item => `
           <tr>
-            <td><strong>${item.nombre}</strong> (${item.categoria})</td>
-            <td class="text-center">${item.cantidad}</td>
-            <td class="text-right">$${item.precio.toFixed(2)}</td>
-            <td class="text-right">$${item.subtotal.toFixed(2)}</td>
+            <td><strong>${escaparHtml(item.nombre)}</strong> (${escaparHtml(item.categoria)})</td>
+            <td class="text-center">${Number(item.cantidad) || 0}</td>
+            <td class="text-right">$${Number(item.precio).toFixed(2)}</td>
+            <td class="text-right">$${Number(item.subtotal).toFixed(2)}</td>
           </tr>
         `).join('')}
       </tbody>
@@ -246,7 +266,7 @@ export function PaginaCheckout() {
       <div class="payment-box">
         <h4>Método de Pago</h4>
         <p><strong>Modalidad:</strong> Tarjeta de crédito / débito</p>
-        <p><strong>Tarjeta:</strong> ${ordenConfirmada.marcaTarjeta.toUpperCase()} terminada en **** ${ordenConfirmada.ultimosDigitosTarjeta}</p>
+        <p><strong>Tarjeta:</strong> ${marcaTarjetaSegura} terminada en **** ${ultimosDigitosSeguro}</p>
       </div>
       <div class="totals-list">
         <div class="totals-row">

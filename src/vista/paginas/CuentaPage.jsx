@@ -20,12 +20,16 @@ import {
 import { guardarResenaProducto } from '../../modelo/catalogoModelo'
 import { IconoPeriferico } from '../componentes/PeripheralIcon'
 
+/**
+ * Página de cuenta que reúne pedidos, direcciones, datos fiscales y seguridad del perfil.
+ * Usuario y acciones de autenticación vienen del contexto; las operaciones de datos usan modelos.
+ */
 export function PaginaCuenta() {
   const { usuario, actualizarPerfil, cerrarSesion, recuperarContrasena } = useAutenticacion()
   const navigate = useNavigate()
   const location = useLocation()
 
-  // Determinar pestaña activa desde hash o estado
+  // Inicializa la pestaña con el fragmento de URL para permitir enlaces directos a cada sección.
   const obtenerPestanaInicial = () => {
     if (location.hash === '#fiscales') return 'fiscales'
     if (location.hash === '#direcciones') return 'direcciones'
